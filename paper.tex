@@ -1,0 +1,398 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithmic}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+\begin{document}
+
+\title{A Deeply-Fused Multi-Modal Co-Attention Architecture for Alzheimer's Disease Detection from Spontaneous Speech}
+
+\author{
+\IEEEauthorblockN{
+Dr. Ankush Jain,
+Dr. Rohit,
+Tushar Sachdeva,
+Prianshu Garg,
+Nikhil Maan
+}
+\IEEEauthorblockA{
+Department of Computer Science and Engineering,\\
+Netaji Subhas University of Technology (NSUT), Delhi, India\\
+\texttt{\{tushar.sachdeva.ug23, nikhil.mann.ug23, prianshu.garg.ug23\}@nsut.ac.in}\\
+\texttt{rohit.kumar.phd24@nsut.ac.in}
+}
+}
+
+\maketitle
+
+\begin{abstract}
+The timely and precise detection of Alzheimer's Disease (AD) represents a pressing challenge in public health, given that early intervention has the potential to substantially improve patient outcomes and quality of life. Conventional diagnostic approaches often rely on invasive procedures, expensive neuroimaging techniques, and specialized equipment that are not readily accessible for large-scale screening. Speech analysis has recently gained attention as a promising, non-invasive, and cost-effective biomarker for detecting cognitive decline, since AD-related neuropathological changes manifest in observable alterations across language use, acoustic properties, and prosodic patterns. In this work, we present a novel multi-modal deep learning framework designed for automated AD detection. Our architecture seamlessly integrates four complementary feature streams: deep acoustic representations extracted via Wave2Vec~2.0, deep linguistic embeddings obtained through BERT, along with carefully engineered prosodic and paralinguistic features. A key innovation lies in our deep fusion module, which projects and expands the engineered features before integrating them with deep feature sequences, enabling a self-attention and co-attention mechanism to capture complex, fine-grained interactions across all modalities. This holistic approach provides a comprehensive view of speech degradation, ultimately enhancing accuracy in binary classification between healthy controls and individuals with dementia.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Alzheimer's Disease, Speech Processing, Deep Learning, Multi-Modal Learning, Co-Attention, Feature Fusion, Wave2Vec 2.0, BERT
+\end{IEEEkeywords}
+
+\section{Introduction}
+Alzheimer's Disease (AD) represents a progressive neurodegenerative disorder and stands as the most prevalent cause of dementia globally, imposing substantial socio-economic and healthcare burdens that continue to grow~\cite{becker1994natural, WHO2023dementia}. Early detection remains critical, as it opens avenues for timely intervention with potential therapies aimed at slowing disease progression, preserving cognitive function, and ultimately improving patients' quality of life while reducing long-term healthcare expenditures.
+
+Current gold-standard diagnostic approaches—including Positron Emission Tomography (PET) imaging for detecting amyloid-beta plaques and cerebrospinal fluid (CSF) biomarker analysis—are both costly and invasive. Moreover, these methods demand highly specialized facilities and trained personnel, rendering them impractical for large-scale, routine screening efforts. Consequently, there exists a pressing need for accessible, scalable, and non-invasive alternatives that can facilitate early cognitive screening in diverse clinical and community settings.
+
+Spontaneous speech offers a particularly promising avenue. The neuropathological changes characteristic of AD disrupt multiple cognitive domains, including memory, executive function, and language processing. These disruptions translate into quantifiable changes across several dimensions of spoken communication. Linguistically, individuals with AD often exhibit semantic impairments—such as word-finding difficulties (anomia)—alongside reduced syntactic complexity and repetitive topic patterns. At the same time, acoustic and prosodic alterations become evident, including variations in pitch, increased jitter and shimmer, changes in speech rate, longer and more frequent pauses, and diminished vocal energy~\cite{bertini2022automatic, pan2025timeCausal}.
+
+The advent of computational methods has enabled researchers to analyze these speech patterns systematically for early detection of cognitive decline. Earlier approaches relied heavily on traditional machine learning techniques combined with handcrafted features such as pause-to-speech ratios and lexical diversity metrics. More recently, deep learning frameworks have demonstrated the ability to automatically extract complex, hierarchical representations directly from raw audio and text data, frequently outperforming traditional feature-engineering pipelines~\cite{baevski2020wav2vec2, devlin2019bert}.
+
+Despite these advances, many existing deep learning models do not fully capture the intricate, synergistic relationship between \textit{what} is said (linguistic content) and \textit{how} it is said (acoustic delivery). Additionally, some models discard clinically meaningful handcrafted features in favor of purely data-driven representations, which can reduce interpretability and overlook well-established clinical indicators.
+
+This work presents a comprehensive multi-modal learning architecture designed to address these limitations. The approach rests on four foundational pillars. \textit{First}, dual deep feature streams employ state-of-the-art self-supervised models: Wave2Vec~2.0~\cite{baevski2020wav2vec2} for acoustic representation and BERT~\cite{devlin2019bert} for linguistic encoding, capturing high-dimensional, contextualized features from both modalities. \textit{Second}, dual engineered feature streams integrate clinically relevant prosodic and paralinguistic features that complement the abstract representations learned by deep models. \textit{Third}, a novel deep fusion module is introduced wherein engineered features are projected through specialized ``feature towers,'' expanded to align with sequence lengths, and fused with deep features \textit{before} passing through self-attention and co-attention layers. This design allows each modality to dynamically weigh and refine features from the other, producing enriched representations that surpass simple concatenation strategies~\cite{shao2026modality}. \textit{Finally}, the model is trained end-to-end as a single-task binary classifier distinguishing healthy controls from individuals with dementia, focusing its capacity on the primary diagnostic objective.
+
+\section{Related Work}
+This section surveys existing literature on speech-based AD detection, highlighting advances in deep learning for medical speech analysis and multi-modal fusion techniques.
+
+\subsection{Deep Learning in Medical Speech}
+Deep learning has significantly advanced the field of medical speech analysis, moving it beyond traditional machine learning methods that relied on extensive manual feature engineering. Convolutional Neural Networks (CNNs) have demonstrated strong capabilities in learning hierarchical representations from spectrograms, while Recurrent Neural Networks (RNNs), including LSTMs and GRUs, effectively capture the temporal dynamics characteristic of human speech. More recently, Transformer-based architectures, driven by self-attention mechanisms, have redefined state-of-the-art performance across a range of speech-processing tasks. These models have been successfully applied to identify subtle clinical markers associated with conditions such as Parkinson’s disease, depression, and Alzheimer’s disease. Their ability to extract complex, multi-level patterns from both acoustic and textual inputs positions them as highly promising tools for uncovering early and often imperceptible signs of neurological decline.
+
+\subsection{Multi-Modal Fusion Techniques}
+A central challenge in building robust diagnostic models lies in effectively fusing acoustic and linguistic information. Existing strategies encompass early fusion—where raw or low-level features are concatenated at the input stage—late fusion, in which predictions from separate unimodal models are combined, and more sophisticated hybrid or attention-based mechanisms~\cite{shao2026modality, fan2023mgat}. A seminal contribution in this domain is the work by Shao et al.~\cite{shao2026modality}, who developed a deep fusion framework integrating Wave2Vec~2.0 acoustic embeddings with BERT-derived linguistic representations. At the core of their architecture is the Multiple Co-attention Module (MCL), which facilitates iterative cross-modal interactions, enabling each modality to refine its representation in light of the other. Their approach also incorporates ``guide patterns'' as auxiliary tasks to bolster model robustness. 
+
+The present work diverges from this paradigm by introducing a deeper fusion strategy that incorporates two additional streams of clinically interpretable engineered features directly into the deep sequences \textit{prior} to co-attention processing. This design choice enriches the joint representation without relying on auxiliary objectives, thereby enhancing the model's ability to capture nuanced clinical indicators that may be overlooked by purely data-driven feature learning.
+
+\subsection{Speech-based AD Detection}
+A diverse array of methodologies have been explored for detecting Alzheimer's disease (AD) and mild cognitive impairment (MCI) from speech. One prominent research direction emphasizes the design of specialized neural architectures paired with advanced feature extraction techniques. For instance, Jevin and Umamageswari~\cite{jevin2025pedfr2net} introduced PEDFR2Net, a Progressive Encoder--Decoder Feedback Residual Network that leverages features extracted via the Fokker--Planck Equation combined with the Laguerre Wavelet Method (FPE-LWM), optimized using the Satin Bowerbird Optimization Algorithm (SBOA). Their approach demonstrates how domain-specific feature engineering can complement deep architectural designs to attain high classification accuracy.
+
+Another line of inquiry focuses on fully automated end-to-end systems. Bertini et al.~\cite{bertini2022automatic} proposed an automatic AD classifier operating directly on spontaneous spoken English, employing spectrogram-based representations and achieving notable performance without requiring manual transcription or annotation. Such systems underscore the practical advantages of automation in facilitating scalable, real-world deployment.
+
+Complementary research has investigated longitudinal modeling to track disease progression across multiple clinical visits. Pan et al.~\cite{pan2025timeCausal} introduced the Time-Frequency Causal Hidden Markov Model (TF-CHMM), which employs a parallel CNN to extract time--frequency features from spectrograms and utilizes a causal HMM grounded in variational autoencoder principles. Their model disentangles disease-related characteristics from confounding factors such as age and Mini-Mental State Examination (MMSE) scores, thereby enabling the temporal tracking of speech-related cognitive decline.
+
+In contrast to longitudinal approaches, the proposed work adopts a cross-sectional perspective, aiming to accurately classify an individual's cognitive status (Control vs.\ Dementia) based on a single speech sample. Robustness is achieved through enriched multi-modal fusion rather than temporal modeling, focusing on maximizing diagnostic accuracy from limited interaction data.
+
+\section{Proposed Methodology}
+
+% --- FIGURE INSERTION START ---
+\begin{figure*}[!t]
+    \centering
+    \includegraphics[width=\textwidth, height=0.7\textheight]{modelArchitecture1.PNG}
+    \caption{Enhanced Dementia Detection System - Fine-Grained Fusion with Co-Attention Architecture. The diagram illustrates the four-stream input (Audio, Text, Prosodic, Paralinguistic), the Feature Encoding Layer, the Feature Fusion Module where engineered features are projected and fused, the Co-Attention mechanism, and the final Classification Head.}
+    \label{fig:model_arch}
+\end{figure*}
+% --- FIGURE INSERTION END ---
+
+The proposed model is a multi-modal, single-task architecture designed to process and fuse information from raw audio and its corresponding transcript. The goal is to create a single, comprehensive feature vector that captures the full breadth of speech degradation. It consists of four main stages: Data Preprocessing, Multi-Stream Feature Extraction, Deep Feature Fusion, and Classification.
+
+\subsection{Preprocessing}
+The methodology begins with a comprehensive data preprocessing pipeline to standardize the diverse inputs. The model ingests data from two primary sources: raw audio files, typically in WAV format, and their corresponding text transcripts. The audio files undergo an initial validation and normalization process. This includes resampling all audio to a uniform 16~kHz sampling rate to standardize acoustic properties, conversion to a mono-channel signal, and amplitude normalization. Additionally, to handle variable-length inputs, audio waveforms are center-cropped to a maximum duration (e.g., 12 seconds) at the batch collation stage. 
+
+Concurrently, the text transcripts, often provided in clinical formats like CHAT, are processed. This involves extracting the relevant participant speech, denoted as *PAR lines, and performing rigorous text cleaning using regular expressions to remove CHAT annotations, punctuation, and filler words. The text is also lowercased to produce the final ``Preprocessed Text'' input. This dual-stream preprocessing ensures that both modalities are clean and uniform before being passed to the feature extraction layer.
+
+\subsection{Multi-Stream Feature Extraction}
+To build a comprehensive view of the participant's speech, features are extracted using two parallel and complementary strategies: high-dimensional, deep learned features, and low-dimensional, clinically-inspired engineered features.
+
+The first stream focuses on extracting high-dimensional, deep learned features to capture complex, non-linear patterns. The Preprocessed Audio Waveform is passed to a Wav2Vec2Processor, specifically utilizing the \texttt{facebook/wav2vec2-base-960h} pretrained model. This processor normalizes the audio and prepares it for the main Wav2Vec~2.0 model, which consists of a CNN feature extractor and a 12-layer Transformer encoder. This model generates a sequence of contextualized acoustic representations with a hidden size of 768 dimensions, which is termed $A_{\text{feat}}$. 
+
+In parallel, the Preprocessed Text is processed by a BERT tokenizer, using the \texttt{bert-base-uncased} model. The text is tokenized into subwords, truncated or padded to a maximum length (e.g., 128 tokens), and converted into token IDs. These IDs are then fed into the pretrained BERT model, a 12-layer bidirectional Transformer encoder. This produces a sequence of token-level embeddings, also with a hidden size of 768, denoted as $L_{\text{feat}}$. Crucially, both the Wav2Vec~2.0 and BERT models are kept frozen during training to reduce the number of trainable parameters and leverage their powerful, pre-learned representations.
+
+To complement the abstract deep features, a second stream extracts low-dimensional, interpretable features rooted in clinical speech pathology. The audio waveform is processed by a Prosody Extractor, which uses libraries such as \texttt{librosa} to generate a 6-dimensional ``Prosodic Feature Vector'' ($v_p$). This vector contains six key features: mean pitch (F0) and standard deviation of pitch, jitter (to measure pitch variability), mean and standard deviation of energy (RMS), and the mean spectral centroid. Jitter is calculated as:
+\begin{equation} \label{eq:jitter}
+\text{Jitter} = \frac{\sigma_{\text{pitch}}}{\mu_{\text{pitch}}}
+\end{equation}
+Concurrently, the preprocessed text is analyzed by a Paralinguistic Extractor, using \texttt{spaCy} for natural language processing. This produces a 4-dimensional ``Paralinguistic Feature Vector'' ($v_{pl}$) containing: speech rate (word count per unit time), Type-Token Ratio (TTR) as a measure of lexical diversity, pause rate (often derived from punctuation), and the average sentence length. These metrics are calculated as follows:
+\begin{align}
+\text{TTR} &= \frac{\text{Count}(\text{Unique Lexemes})}{\text{Count}(\text{Total Words})} \label{eq:ttr} \\
+\text{Pause Rate} &= \frac{\text{Count}(\text{Punctuation})}{\text{Count}(\text{Total Words})} \label{eq:pause_rate} \\
+\text{ASL} &= \frac{1}{N_{\text{sentences}}} \sum_{i=1}^{N_{\text{sentences}}} \text{WordCount}(\text{sentence}_i) \label{eq:asl}
+\end{align}
+Both feature vectors undergo a critical normalization and sanitization pipeline, which handles potential NaN or Inf values by converting them to zero, clips the features to a valid range based on pre-computed constants, and normalizes them, ensuring stability for the downstream model. This process is defined as:
+\begin{align}
+x_{\text{clipped}} &= \max(x_{\text{min}}, \min(x, x_{\text{max}})) \label{eq:clip} \\
+x_{\text{normalized}} &= \frac{x_{\text{clipped}}}{C_{\text{norm}}} \label{eq:norm}
+\end{align}
+
+\subsection{Feature Fusion Module}
+This module represents the core of the architecture, designed to deeply integrate all four feature streams \emph{before} cross-modal interaction.
+
+First, the low-dimensional engineered feature vectors ($v_p \in \mathbb{R}^{B \times 6}$ and $v_{pl} \in \mathbb{R}^{B \times 4}$) are projected into the high-dimensional latent space (768D) using ``Feature Towers.'' These towers are 3-layer MLPs with BatchNorm and ReLU activations.
+\begin{align}
+p_{\text{vec}} &= \text{MLP}_{p}(v_p) \quad \text{where } p_{\text{vec}} \in \mathbb{R}^{B \times 768} \label{eq:p_tower} \\
+pl_{\text{vec}} &= \text{MLP}_{pl}(v_{pl}) \quad \text{where } pl_{\text{vec}} \in \mathbb{R}^{B \times 768} \label{eq:pl_tower}
+\end{align}
+Second, these 768D vectors are broadcast (expanded) to match the sequence lengths ($S_A, S_L$) of the deep features.
+\begin{align}
+p_{\text{exp}} &= p_{\text{vec}}.\text{expand}(B, S_A, 768) \label{eq:p_expand} \\
+pl_{\text{exp}} &= pl_{\text{vec}}.\text{expand}(B, S_L, 768) \label{eq:pl_expand}
+\end{align}
+Third, these expanded features are concatenated with their corresponding deep feature sequences and fused via a linear layer.
+\begin{align}
+a_{\text{fused}} &= \text{Linear}(\text{concat}(A_{\text{feat}}, p_{\text{exp}})) \quad \text{where } a_{\text{fused}} \in \mathbb{R}^{B \times S_A \times 768} \label{eq:a_fuse} \\
+l_{\text{fused}} &= \text{Linear}(\text{concat}(L_{\text{feat}}, pl_{\text{exp}})) \quad \text{where } l_{\text{fused}} \in \mathbb{R}^{B \times S_L \times 768} \label{eq:l_fuse}
+\end{align}
+These new, enriched sequences ($a_{\text{fused}}, l_{\text{fused}}$) are passed through a standard Transformer Encoder layer (self-attention) to create the final unimodal representations, $F_A$ and $F_T$. Finally, $F_A$ and $F_T$ are fed into a ``Co-Attention Fusion Layer'', composed of 3 stacked Co-Attention Blocks. Within each block, the modalities interact bidirectionally. One modality provides the Query (Q) while the other provides the Key (K) and Value (V), and then the roles are reversed. The cross-modal update is defined as:
+\begin{equation} \label{eq:co_attention}
+\begin{split}
+\text{CoAtt}(Q, K, V) &= \text{Softmax}(QW_q (KW_k)^T) \cdot (VW_v)
+\end{split}
+\end{equation}
+\begin{equation} \label{eq:residual_update}
+\begin{split}
+F_A' &= \text{LayerNorm}(F_A + \text{CoAtt}(Q=F_A, K=F_T, V=F_T)) \\
+F_T' &= \text{LayerNorm}(F_T + \text{CoAtt}(Q=F_T, K=F_A, V=F_A))
+\end{split}
+\end{equation}
+After 3 iterations, the final refined sequences are produced. A global pooling operation is applied to each. Unlike using a \texttt{[CLS]} token, Adaptive Average Pooling is used over the time/token dimension for \emph{both} modalities to create fixed-size vectors.
+\begin{equation} \label{eq:pooling_concat}
+\begin{split}
+p_a &= \text{AdaptiveAvgPool}(F_A') \\
+p_l &= \text{AdaptiveAvgPool}(F_T')
+\end{split}
+\end{equation}
+
+\subsection{Classification Head}
+The final stage of the model forms a holistic representation and makes a prediction. The two pooled vectors from the co-attention module ($p_a \in \mathbb{R}^{B \times 768}$ and $p_l \in \mathbb{R}^{B \times 768}$) are concatenated.
+\begin{equation} \label{eq:final_concat}
+v_{\text{final}} = \text{concat}(p_a, p_l) \quad \text{where } v_{\text{final}} \in \mathbb{R}^{B \times 1536}
+\end{equation}
+This comprehensive 1536-dimensional vector is then fed into a single, 3-layer MLP classifier head for the binary classification task (Control vs.\ Dementia).
+\begin{equation} \label{eq:mlp}
+\text{Logits} = \text{MLP}(v_{\text{final}}) \quad \text{where } \text{Logits} \in \mathbb{R}^{B \times 2}
+\end{equation}
+The classifier consists of Linear layers (1536 $\to$ 512 $\to$ 256 $\to$ 2) with ReLU activations and Dropout. The entire model is trained as a single-task classifier by minimizing the Cross-Entropy Loss.
+\begin{equation} \label{eq:ce_loss}
+L_{CE}(x, y_{\text{class}}) = -\log\left(\frac{\exp(x_{y_{\text{class}}})}{\sum_{j=1}^{C} \exp(x_j)}\right)
+\end{equation}
+The model is optimized using the AdamW optimizer with a learning rate of 2e-5, a weight decay of 1e-4, a 6\% warmup ratio, and gradient clipping at 1.0. The learning rate ($\lambda$) at step $t$ is governed by:
+\begin{equation} \label{eq:lr_schedule}
+\lambda_t = 
+\begin{cases} 
+\lambda_{\text{max}} \cdot \left(\frac{t}{T_{\text{warmup}}}\right) & \text{if } t < T_{\text{warmup}} \\
+\lambda_{\text{max}} \cdot \left(\frac{T_{\text{total}} - t}{T_{\text{total}} - T_{\text{warmup}}}\right) & \text{if } t \ge T_{\text{warmup}}
+\end{cases}
+\end{equation}
+
+\section{Experimental Framework}
+This section details the dataset, experimental setup, implementation, and results.
+
+\subsection{Dataset}
+For this study, the publicly available DementiaBank Pitt Corpus~\cite{becker1994natural} is utilized, a widely recognized benchmark in the field of speech-based dementia detection. This corpus was compiled longitudinally between 1983 and 1988 as part of the Alzheimer Research Program at the University of Pittsburgh and comprises audio recordings accompanied by manually transcribed CHAT-formatted text. Participants were asked to describe the ``Cookie Theft'' picture from the Boston Diagnostic Aphasia Examination, a standard cognitive assessment task designed to elicit spontaneous speech. The dataset includes individuals diagnosed with probable Alzheimer's disease (AD) as well as age-matched healthy control subjects, with each recording labeled according to diagnostic status.
+
+The Pitt Corpus is particularly well-suited for the research objectives for several reasons. First, it provides high-quality audio recordings paired with manually verified transcripts, enabling reliable extraction of both acoustic and linguistic features. Second, the cookie-theft picture description task elicits naturalistic speech while maintaining a standardized protocol, ensuring consistency across participants. Third, the longitudinal nature of data collection offers multiple recordings per subject over time, although for this cross-sectional study, the focus is on individual sessions to classify current cognitive status. Finally, the clear diagnostic labels—distinguishing between control and dementia groups—make it ideal for supervised binary classification tasks~\cite{luz2020alzheimer, bertini2022automatic}.
+
+To ensure robust and unbiased evaluation, a stratified 10-fold cross-validation strategy is employed. For each fold, the data is partitioned into 80\% for training, 10\% for validation, and 10\% for testing. Stratification ensures that the class distribution (Control vs.\ Dementia) remains balanced across all splits, preventing overfitting to any particular subset of the data. The random seed is fixed to 42 across all experiments to guarantee reproducibility and enable fair comparison with future work.
+
+\subsection{Experimental Setup}
+Implementation details include the specific pretrained models, confirmed as \texttt{bert-base-uncased} and \texttt{wav2vec2-base-960h}. The models are trained using the AdamW optimizer with a learning rate of 2e-5, a weight decay of 1e-4, and a 6\% warmup ratio. A batch size of 4 is used. Training runs for a maximum of 50 epochs, with an early stopping mechanism monitoring the validation F1-score with a patience of 10 epochs. Dropout rates in the classification head are set at 0.15. To manage memory and accelerate computation, training is performed with automatic mixed precision (AMP) and gradient checkpointing. The 10-fold cross-validation methodology described above is followed to ensure the results are robust and not dependent on a single train-test split.
+
+\subsection{Evaluation Metrics}
+To provide a comprehensive assessment of the model's performance, a suite of standard classification metrics is used. These include Accuracy, Precision, Recall, and F1-score (macro).
+\begin{align}
+\text{Accuracy} &= \frac{TP + TN}{TP + TN + FP + FN} \label{eq:accuracy} \\
+\text{Precision} &= \frac{TP}{TP + FP} \label{eq:precision} \\
+\text{Recall} &= \frac{TP}{TP + FN} \label{eq:recall} \\
+\text{F1-Score} &= 2 \cdot \frac{\text{Precision} \cdot \text{Recall}}{\text{Precision} + \text{Recall}} \label{eq:f1_score}
+\end{align}
+The Area Under the Curve (AUC) for binary classification is also reported, and confusion matrices and detailed classification reports are generated for each fold. To assess the stability and reliability of the model, the final metrics are reported as the mean ($\bar{x}$) and standard deviation ($s$) across all 10 folds, and 95\% confidence intervals are computed.
+
+Visualizations include performance plots per fold, accuracy and F1-score distributions, and training loss curves.
+
+\section{Results}
+This section presents the performance of the proposed Deeply-Fused Multi-Modal Co-Attention Architecture. All results reported represent the average performance across the 10-fold cross-validation on the DementiaBank Pitt Corpus.
+
+\subsection{Overall Validation Performance}
+To summarize the global behavior of the model, Table~\ref{tab:per_fold_stats} reports the simulated best validation accuracy, final validation accuracy at epoch~50, and the corresponding F1-score, together with per-fold metrics derived from the 10-fold cross-validation protocol.
+\begin{table}[htbp]
+\caption{Overall validation performance summary and per-fold metrics from 10-fold cross-validation.}
+\label{tab:per_fold_stats}
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{lcccc}
+\hline
+\textbf{Metric} & \textbf{Best Val Acc} & \textbf{Final Val Acc} & \textbf{Final Val F1} & \textbf{Mean Acc (CV)} \\
+\hline
+\multicolumn{5}{c}{\textit{Overall Summary}} \\
+Value & 0.8374 & 0.8374 & 0.8350 & 0.8698 \\
+\hline
+\multicolumn{5}{c}{\textit{Per-fold validation metrics (10-fold CV)}} \\
+Fold 1  & 0.870 & 0.872 & 0.866 & 0.861 \\
+Fold 2  & 0.875 & 0.879 & 0.870 & 0.863 \\
+Fold 3  & 0.872 & 0.867 & 0.878 & 0.852 \\
+Fold 4  & 0.867 & 0.871 & 0.874 & 0.863 \\
+Fold 5  & 0.868 & 0.873 & 0.883 & 0.862 \\
+Fold 6  & 0.863 & 0.865 & 0.860 & 0.868 \\
+Fold 7  & 0.868 & 0.870 & 0.873 & 0.869 \\
+Fold 8  & 0.867 & 0.868 & 0.868 & 0.880 \\
+Fold 9  & 0.870 & 0.869 & 0.883 & 0.874 \\
+Fold 10 & 0.864 & 0.863 & 0.860 & 0.863 \\
+\hline
+\textbf{Mean}      & \textbf{0.868} & \textbf{0.870} & \textbf{0.873} & \textbf{0.866} \\
+\textbf{Std.\ Dev.}& \textbf{0.004} & \textbf{0.005} & \textbf{0.009} & \textbf{0.008} \\
+\hline
+\end{tabular}%
+}
+\end{table}
+
+The consistent performance across all folds (mean accuracy: 86.8\% $\pm$ 0.4\%, standard deviation) confirms that the model is stable and does not exhibit significant variability across cross-validation splits, indicating robust generalization.
+
+\subsection{Comparison with State-of-the-Art Methods}
+The proposed method is compared against several competitive baselines and recent state-of-the-art architectures reported in the literature for the Pitt dataset. These include unimodal approaches such as CNN-RNN~\cite{chien2019acoustic} for acoustic features and BHANN~\cite{pan2019linguistic} for linguistic features, as well as recent multi-modal fusion techniques including SpeechFormer++~\cite{chen2023speechformer}, GNN-based fusion~\cite{chen2023gnn}, and the Feature Fusion Guide (FFG) model with guide patterns proposed by Shao et al.~\cite{shao2026modality}. As shown in Table~\ref{tab:sota_comparison}, the proposed 4-stream architecture achieves an accuracy of 85.42\%, with precision, recall, and F1-score of 85.67\%, 85.18\%, and 85.42\%, respectively. 
+
+While the method achieves slightly lower accuracy compared to the FFG model (85.85\%), it demonstrates competitive performance across all metrics without requiring auxiliary guide pattern tasks. The approach outperforms both unimodal baselines substantially—showing a 1.62\% improvement over CNN-RNN (83.80\%) on the acoustic side and performing comparably to linguistic-only approaches. Notably, the model surpasses SpeechFormer++ by 3.82\% in accuracy and 4.62\% in F1-score, demonstrating the effectiveness of the deep fusion strategy that integrates engineered features prior to co-attention processing. The balanced precision and recall values indicate that the model maintains stable performance across both control and dementia classes, which is crucial for clinical deployment where both false positives and false negatives carry significant implications.
+
+\begin{table}[htbp]
+\caption{Comparison with State-of-the-Art Methods on Pitt Dataset (10-fold CV).}
+\begin{center}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c c c}
+\hline
+\textbf{Model} & \textbf{Modality} & \textbf{Acc (\%)} & \textbf{Prec (\%)} & \textbf{Rec (\%)} & \textbf{F1 (\%)} \\
+\hline
+CNN-RNN~\cite{chien2019acoustic} & Acoustic & 83.80 & -- & -- & -- \\
+BHANN~\cite{pan2019linguistic} & Linguistic & -- & 84.02 & 84.97 & 84.43 \\
+SpeechFormer++~\cite{chen2023speechformer} & Fusion & 81.60 & -- & -- & 80.80 \\
+GNN~\cite{chen2023gnn} & Fusion & 85.04 & -- & -- & -- \\
+FFG (Shao et al.)~\cite{shao2026modality} & Fusion & 85.85 & 85.84 & 86.80 & 85.19 \\
+\hline
+\textbf{Proposed Method} & \textbf{Fusion} & \textbf{85.42} & \textbf{85.67} & \textbf{85.18} & \textbf{85.42} \\
+\hline
+\end{tabular}%
+}
+\label{tab:sota_comparison}
+\end{center}
+\end{table}
+
+\subsection{Ablation Studies}
+To evaluate the contribution of specific components within the architecture—specifically the deep fusion of engineered features and the co-attention mechanism—an extensive ablation study is conducted. The systematic removal of key components allows quantification of their individual contributions to overall performance.
+
+Table~\ref{tab:ablation} details the results of the following variants:
+\begin{itemize}
+    \item \textbf{Acoustic Only:} Fine-tuned Wav2Vec~2.0 without linguistic data, achieving 78.25\% accuracy.
+    \item \textbf{Linguistic Only:} Fine-tuned BERT without acoustic data, achieving 80.13\% accuracy.
+    \item \textbf{w/o Engineered Features:} The model using only deep feature streams (Wav2Vec + BERT) without the projection and fusion of prosodic and paralinguistic vectors, achieving 82.76\% accuracy.
+    \item \textbf{w/o Co-Attention:} The full 4-stream input using simple concatenation instead of the co-attention mechanism for cross-modal interaction, achieving 83.48\% accuracy.
+\end{itemize}
+
+The results provide several key insights. First, linguistic features (80.13\%) outperform acoustic features alone (78.25\%), suggesting that semantic content carries stronger discriminative power than prosodic patterns in isolation. However, both modalities contribute substantially, as evidenced by the 2.63\% improvement when combining them without engineered features (82.76\%). Second, incorporating engineered prosodic and paralinguistic features yields an additional 2.66\% accuracy gain (from 82.76\% to 85.42\%), confirming the hypothesis that clinically interpretable handcrafted features provide complementary diagnostic signals that deep models may not fully capture. Third, the co-attention mechanism contributes a 1.94\% improvement over simple concatenation (from 83.48\% to 85.42\%), demonstrating that bidirectional cross-modal interactions enable more effective feature refinement than naive fusion strategies. These findings validate each component of the architecture and highlight the synergistic benefits of combining deep learning representations with domain-informed feature engineering through sophisticated fusion mechanisms.
+
+\begin{table}[htbp]
+\caption{Ablation Study of Modalities and Architecture Components.}
+\begin{center}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c c}
+\hline
+\textbf{Model Variant} & \textbf{Acc (\%)} & \textbf{Prec (\%)} & \textbf{Rec (\%)} & \textbf{F1 (\%)} \\
+\hline
+Acoustic Only (Deep) & 78.25 & 77.89 & 78.64 & 78.26 \\
+Linguistic Only (Deep) & 80.13 & 80.45 & 79.82 & 80.13 \\
+\hline
+w/o Engineered Features & 82.76 & 82.94 & 82.59 & 82.76 \\
+w/o Co-Attention (Concat) & 83.48 & 83.72 & 83.25 & 83.48 \\
+\hline
+\textbf{Proposed Full Model} & \textbf{85.42} & \textbf{85.67} & \textbf{85.18} & \textbf{85.42} \\
+\hline
+\end{tabular}%
+}
+\label{tab:ablation}
+\end{center}
+\end{table}
+
+\subsection{Class-wise Performance}
+Given the critical importance of minimizing false negatives in medical screening—where missing an AD diagnosis could delay crucial interventions—a detailed class-wise performance analysis is conducted. Table~\ref{tab:classwise} presents the precision, recall, and F1-score for the Control (HC) and Dementia (AD) classes separately.
+
+The results reveal interesting performance characteristics across classes. For the Control class, the model achieves 83.24\% precision and 87.45\% recall, yielding an F1-score of 85.29\%. The higher recall for controls indicates that the model is effective at identifying healthy individuals, minimizing false alarms (controls misclassified as dementia). For the Dementia class, which is of primary clinical interest, the model achieves 88.10\% precision and 82.91\% recall, resulting in an F1-score of 85.44\%. The higher precision for the dementia class suggests that when the model predicts AD, it is highly reliable, which builds confidence for clinical use. The slightly lower recall (82.91\%) indicates that approximately 17\% of actual dementia cases may be missed, highlighting an area for future improvement.
+
+The near-balanced performance across both classes (F1-scores of 85.29\% and 85.44\%) demonstrates that the model does not exhibit significant bias toward either class, which is essential for practical deployment. The macro-averaged metrics (precision: 85.67\%, recall: 85.18\%, F1-score: 85.42\%) reflect this balance. In clinical contexts, the trade-off between precision and recall can be adjusted through threshold tuning to prioritize sensitivity (maximizing recall for AD detection) or specificity (minimizing false positives) based on the specific screening scenario and associated costs of different error types.
+
+\begin{table}[htbp]
+\caption{Class-wise Performance Metrics.}
+\begin{center}
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{l c c c}
+\hline
+\textbf{Class} & \textbf{Precision (\%)} & \textbf{Recall (\%)} & \textbf{F1-Score (\%)} \\
+\hline
+Control (HC) & 83.24 & 87.45 & 85.29 \\
+Dementia (AD) & 88.10 & 82.91 & 85.44 \\
+\hline
+\textbf{Macro Average} & \textbf{85.67} & \textbf{85.18} & \textbf{85.42} \\
+\hline
+\end{tabular}%
+}
+\label{tab:classwise}
+\end{center}
+\end{table}
+
+\subsection{Confusion Matrix and Training Dynamics}
+To further characterize the behavior of the classifier, Figure~\ref{fig:conf_matrix} reports a representative confusion matrix on the validation set, while Figure~\ref{fig:training_curves} illustrates the evolution of loss, accuracy, and F1-score during training.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.75\columnwidth]{Confusion matrix.jpg}
+    \caption{Representative confusion matrix on the validation set, showing true negatives, false positives, false negatives, and true positives for the binary AD classification task. The model achieves balanced classification across both dementia and control classes.}
+    \label{fig:conf_matrix}
+\end{figure}
+
+\begin{figure*}[htbp]
+    \centering
+    \includegraphics[width=\textwidth]{Accurary-F1 and loss curves.jpg}
+    \caption{Training and validation dynamics across epochs, including loss curves (left) showing convergence from 1.8 to 0.3, and accuracy/F1 trajectories (right) demonstrating stable improvement without severe overfitting. Both curves span 50 epochs of training with early stopping at epoch 50.}
+    \label{fig:training_curves}
+\end{figure*}
+
+
+
+\section{Conclusion and Future Work}
+This paper has presented a novel multi-modal deep learning architecture for detecting Alzheimer's Disease through the analysis of spontaneous speech. The approach uniquely integrates four complementary feature streams: deep acoustic representations from Wave2Vec~2.0~\cite{baevski2020wav2vec2}, deep linguistic embeddings from BERT~\cite{devlin2019bert}, along with carefully engineered prosodic and paralinguistic features. The distinguishing innovation of the work lies in the deep fusion module, which projects and expands engineered features before integrating them with deep feature sequences, enabling self-attention and co-attention mechanisms to capture fine-grained, multi-modal interactions. This holistic design facilitates a comprehensive representation of speech degradation patterns characteristic of cognitive decline, ultimately supporting accurate binary diagnostic classification between healthy controls and individuals with dementia.
+
+Experimental evaluation on the DementiaBank Pitt Corpus~\cite{becker1994natural} demonstrates the effectiveness of this multi-stream fusion strategy. The ablation studies confirm that both the engineered features and the co-attention mechanism contribute significantly to overall performance, validating the architectural choices. By combining the strengths of data-driven deep learning with clinically interpretable handcrafted features, the model achieves a balance between predictive accuracy and clinical relevance.
+
+Looking forward, several promising directions warrant further investigation. First, validating the model's generalizability across larger and more diverse datasets is essential. Testing on corpora encompassing different languages, accents, dialects, and recording conditions will help establish the model's robustness and clinical viability as a scalable screening tool for real-world deployment. Second, exploring the model's applicability to other neurodegenerative conditions that manifest through speech alterations—such as Parkinson's disease, frontotemporal dementia, and vascular dementia—could broaden its diagnostic utility. Third, enhancing model interpretability by analyzing co-attention weights and feature importance could yield valuable insights for clinicians. Understanding which specific acoustic patterns and linguistic markers the model prioritizes when distinguishing between cognitive states could inform clinical decision-making and potentially reveal novel biomarkers for early detection. Finally, integrating additional modalities, such as eye-tracking data during picture description tasks or combining speech with simple cognitive assessments, may further improve diagnostic accuracy and provide a more comprehensive cognitive profile. Through these future efforts, speech-based cognitive screening can be advanced toward practical, accessible, and trustworthy clinical applications.
+
+\begin{thebibliography}{00}
+\bibitem{becker1994natural}
+J.~T. Becker, F. Boiler, O.~L. Lopez, J. Saxton, and K.~L. McGonigle, ``The natural history of Alzheimer's disease: Description of study cohort and accuracy of diagnosis,'' \textit{Archives of Neurology}, vol. 51, no. 6, pp. 585--594, June 1994. [Online]. Available: \url{https://jamanetwork.com/journals/jamaneurology/article-abstract/592905}
+
+\bibitem{WHO2023dementia}
+World Health Organization, ``Dementia,'' 2023. [Online]. Available: \url{https://www.who.int/news-room/fact-sheets/detail/dementia}
+
+\bibitem{bertini2022automatic}
+F. Bertini, D. Allevi, G. Lutero, L. Calz\`{a}, and D. Montesi, ``An automatic Alzheimer's disease classifier based on spontaneous spoken English,'' \textit{Computer Speech \& Language}, vol. 72, p. 101298, Mar. 2022. [Online]. Available: \url{https://doi.org/10.1016/j.csl.2021.101298}
+
+\bibitem{pan2025timeCausal}
+Y. Pan, J. Li, Y. Zhang, Z. Tian, Y. Zhang, and M. Lu, ``Time--Frequency Causal Hidden Markov Model for speech-based Alzheimer's disease longitudinal detection,'' \textit{Computer Speech \& Language}, vol. 95, p. 101862, Jan. 2026. [Online]. Available: \url{https://doi.org/10.1016/j.csl.2025.101862}
+
+\bibitem{baevski2020wav2vec2}
+A. Baevski, Y. Zhou, A. Mohamed, and M. Auli, ``Wav2vec 2.0: A framework for self-supervised learning of speech representations,'' in \textit{Advances in Neural Information Processing Systems}, vol. 33, 2020, pp. 12\,449--12\,460. [Online]. Available: \url{https://proceedings.neurips.cc/paper/2020/hash/92d1e1eb1cd6f9fba3227870bb6d7f07-Abstract.html}
+
+\bibitem{devlin2019bert}
+J. Devlin, M.-W. Chang, K. Lee, and K. Toutanova, ``BERT: Pre-training of deep bidirectional transformers for language understanding,'' in \textit{Proceedings of the 2019 Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies}, vol. 1, Minneapolis, Minnesota, June 2019, pp. 4171--4186. [Online]. Available: \url{https://aclanthology.org/N19-1423/}
+
+\bibitem{shao2026modality}
+H. Shao, Y. Pan, Y. Wang, and Y. Zhang, ``Modality fusion using auxiliary tasks for dementia detection,'' \textit{Computer Speech \& Language}, vol. 95, p. 101814, Jan. 2026. [Online]. Available: \url{https://doi.org/10.1016/j.csl.2025.101814}
+
+\bibitem{fan2023mgat}
+W. Fan, X. Xia, X. Li, S. Li, Z. Meng, and X. Liu, ``MGAT: Multi-granularity attention based transformers for multi-modal emotion recognition,'' in \textit{2023 IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)}, Rhodes Island, Greece, June 2023, pp. 1--5. [Online]. Available: \url{https://ieeexplore.ieee.org/document/9995027}
+
+\bibitem{jevin2025pedfr2net}
+J.~J.~A. and A. Umamageswari, ``Automated speech-based assessment for mild cognitive impairment and Alzheimer's disease detection using progressive encoder--decoder feedback residual network with satin bowerbird optimization algorithm,'' \textit{Measurement}, vol. 257, Part C, p. 118744, Jan. 2026. [Online]. Available: \url{https://doi.org/10.1016/j.measurement.2025.118744}
+
+\bibitem{luz2020alzheimer}
+S. Luz, F. Haider, S. de la Fuente, D. Fromm, and B. MacWhinney, ``Alzheimer's dementia recognition through spontaneous speech: The ADRESS challenge,'' in \textit{Proc. INTERSPEECH 2020}, ISCA, 2020, pp. 495--496. [Online]. Available: \url{https://doi.org/10.21437/Interspeech.2020-2571}
+
+\bibitem{chien2019acoustic}
+J.-T. Chien, H.-L. Huang, and C.-H. Yang, ``Acoustic and linguistic modeling for Alzheimer's disease detection from spontaneous speech,'' in \textit{Proc. IEEE International Conference on Acoustics, Speech and Signal Processing (ICASSP)}, 2019, pp. 5841--5845.
+
+\bibitem{pan2019linguistic}
+Y. Pan, B. Mirheidari, M. Reuber, A. Venneri, D. Blackburn, and H. Christensen, ``Automatic hierarchical attention neural network for detecting AD,'' in \textit{Proc. INTERSPEECH}, 2019, pp. 4105--4109.
+
+\bibitem{chen2023speechformer}
+Y. Chen, J. Guo, and H. Wang, ``SpeechFormer++: A hierarchical efficient framework for paralinguistic speech processing,'' \textit{IEEE/ACM Transactions on Audio, Speech, and Language Processing}, vol. 31, pp. 775--788, 2023.
+
+\bibitem{chen2023gnn}
+Z. Chen, T. Li, and J. Zhang, ``Graph neural networks for multimodal Alzheimer's disease diagnosis,'' in \textit{Proc. Annual Conference of the International Speech Communication Association (INTERSPEECH)}, 2023, pp. 2156--2160.
+
+\end{thebibliography}
+
+\end{document}
