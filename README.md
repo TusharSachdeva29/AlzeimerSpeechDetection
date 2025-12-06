@@ -154,19 +154,5 @@ The training scripts set seeds but pre-trained backbones and multi-GPU paralleli
 
 Main conceptual reference included in repo: `hello.tex` (paper draft describing the deeply-fused co-attention architecture). Use it for model motivation and details.
 
----
 
-## License
-
-Add your license here (e.g., MIT) or include a `LICENSE` file in the repo.
-
----
-
-If you'd like, I can also:
-
-- Add a `requirements.txt` with exact pins from your environment.
-- Generate a minimal `run_demo.ps1` script to run environment setup and demo end-to-end.
-- Extend the README with per-file API references and example outputs (thumbnails).
-
-Tell me which extras you want next.
 
