@@ -6,6 +6,12 @@ This repository implements a multi-modal pipeline for Alzheimer's Disease (AD) d
 
 ---
 
+## Architecture
+
+![Architecture Diagram](architecture.png)
+
+---
+
 ## Repository Layout (important files)
 
 - `enhanced_config.py` (project config — hyperparameters, DATA_DIR, HISTORY_DIR, PLOTS_DIR, model/backbone names)
