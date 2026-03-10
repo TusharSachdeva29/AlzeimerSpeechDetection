@@ -10,6 +10,9 @@ This repository implements a multi-modal pipeline for Alzheimer's Disease (AD) d
 
 ![Architecture Diagram](architecture.png)
 
+<img width="1137" height="995" alt="image" src="https://github.com/user-attachments/assets/5e5302fb-bb5a-4c19-9026-838c212f188d" />
+
+
 ---
 
 ## Repository Layout (important files)
@@ -159,6 +162,7 @@ The training scripts set seeds but pre-trained backbones and multi-GPU paralleli
 ## References
 
 Main conceptual reference included in repo: `hello.tex` (paper draft describing the deeply-fused co-attention architecture). Use it for model motivation and details.
+
 
 
 
